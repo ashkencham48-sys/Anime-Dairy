@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Retro Anime Diary</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Core Theme based on provided UI Image */
+            --bg-color: #000000;
+            --surface-color: #1a1a1a;
+            --surface-light: #2c2c2e;
+            
+            --text-primary: #ffffff;
+            --text-secondary: #8e8e93;
+            
+            --primary-accent: #d63031; /* The vibrant red from the image */
+            --primary-accent-hover: #ff4757;
+            --white-accent: #ffffff;
+            
+            --divider-color: #333333;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.5);
+            --shadow-md: 0 8px 16px rgba(0,0,0,0.8);
+            
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            
+            /* Note Accent Colors */
+            --color-default: var(--surface-color);
+            --color-red: #d63031;
+            --color-white: #ffffff;
+            --color-dark: #2c2c2e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            overscroll-behavior-y: none;
+        }
+
+        /* Typography */
+        .pixel-font {
+            font-family: 'VT323', monospace;
+            letter-spacing: 2px;
+        }
+
+        /* Layout */
+        .screen {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            flex-direction: column;
+            position: absolute;
+            top: 0; left: 0; z-index: 10;
+        }
+        .screen.active { display: flex; }
+
+        /* App Bar */
+        .app-bar {
+            height: 70px; min-height: 70px;
+            background: var(--bg-color);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px;
+            z-index: 20;
+        }
+        
+        .app-bar-title {
+            font-size: 32px;
+            flex-grow: 1;
+            margin-left: 16px;
+            text-transform: uppercase;
+        }
+
+        .icon-btn {
+            background: none; border: none; color: var(--text-primary);
+            font-size: 20px; width: 40px; height: 40px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: background-color 0.2s;
+        }
+        .icon-btn:active { background-color: var(--surface-light); }
+
+        /* Main Content Area */
+        .content-area {
+            flex-grow: 1; overflow-y: auto; padding: 20px;
+        }
+
+        .section-title {
+            font-size: 16px; font-weight: 500; margin-bottom: 12px; margin-top: 8px; color: var(--text-primary);
+        }
+
+        /* Note Container */
+        .notes-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            padding-bottom: 100px; /* Space for FAB */
+        }
+        .notes-container.list-view {
+            grid-template-columns: 1fr;
+        }
+
+        /* Note Card */
+        .note-card {
+            background: var(--note-bg, var(--surface-color));
+            color: var(--note-text, var(--text-primary));
+            border-radius: var(--radius-xl);
+            padding: 20px;
+            cursor: pointer;
+            position: relative;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-sm);
+        }
+        .note-card:active { transform: scale(0.96); }
+
+        .note-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; line-height: 1.3;}
+        .note-preview { font-size: 13px; opacity: 0.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        
+        .tag-pill {
+            position: absolute; bottom: 16px; left: 16px;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 10px; border-radius: 12px; font-size: 10px; font-weight: 600;
+        }
+
+        .lock-indicator {
+            position: absolute; bottom: 16px; right: 16px;
+            background: var(--white-accent); color: var(--bg-color);
+            width: 24px; height: 24px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 10px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 60vh; color: var(--text-secondary); text-align: center;
+        }
+
+        /* Centered Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 56px; height: 56px; border-radius: 50%;
+            background: var(--white-accent);
+            color: var(--primary-accent);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; font-weight: bold;
+            box-shadow: var(--shadow-md); border: none; cursor: pointer; z-index: 100;
+        }
+        .fab:active { transform: translateX(-50%) scale(0.9); }
+
+        /* Editor Screen */
+        .editor-container {
+            display: flex; flex-direction: column; height: 100%;
+        }
+        
+        .editor-title {
+            font-size: 24px; font-weight: 600; border: none; outline: none;
+            padding: 20px; background: transparent; color: var(--text-primary); width: 100%;
+        }
+
+        /* Toolbar above keyboard matching the UI design */
+        .formatting-bar {
+            display: flex; gap: 12px; padding: 12px 20px;
+            background: var(--bg-color);
+            overflow-x: auto;
+            justify-content: center;
+        }
+        
+        .format-btn {
+            background: var(--surface-color);
+            border: none; border-radius: 50%;
+            width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--text-primary); font-size: 16px;
+        }
+        .format-btn.active-action { background: var(--primary-accent); color: white; }
+
+        .editor-content {
+            flex-grow: 1; padding: 0 20px 20px 20px; font-size: 16px; line-height: 1.6;
+            outline: none; overflow-y: auto; color: var(--text-primary);
+        }
+        .editor-content img { max-width: 100%; border-radius: var(--radius-lg); margin: 12px 0; }
+
+        /* Navigation Drawer */
+        .drawer-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.8); z-index: 200; display: none; opacity: 0; transition: opacity 0.3s;
+        }
+        .drawer-overlay.active { display: block; opacity: 1; }
+
+        .drawer {
+            position: fixed; top: 0; left: -300px; width: 280px; height: 100vh;
+            background: var(--surface-color); z-index: 201; box-shadow: var(--shadow-lg);
+            transition: left 0.3s ease; display: flex; flex-direction: column;
+        }
+        .drawer.active { left: 0; }
+
+        .drawer-header {
+            padding: 30px 20px; font-size: 32px; color: var(--primary-accent); border-bottom: 1px solid var(--divider-color);
+        }
+
+        .drawer-content { padding: 16px 0; overflow-y: auto; }
+        .drawer-item {
+            display: flex; align-items: center; padding: 16px 24px; font-size: 16px;
+            color: var(--text-primary); cursor: pointer;
+        }
+        .drawer-item i { width: 30px; font-size: 18px; color: var(--text-secondary); }
+        .drawer-divider { height: 1px; background: var(--divider-color); margin: 8px 0; }
+
+        /* Media & Character Integration (in Drawer) */
+        .drawer-section-title { padding: 12px 24px 4px 24px; font-size: 12px; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; }
+
+        /* Music Player */
+        .music-panel { padding: 8px 24px; }
+        .custom-file-upload {
+            background: var(--surface-light); border-radius: 20px; padding: 10px 16px;
+            cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .custom-file-upload input { display: none; }
+        #audio-player { width: 100%; height: 35px; outline: none; margin-top: 10px; border-radius: 20px;}
+
+        /* Character Selector */
+        .char-options { display: flex; gap: 12px; padding: 8px 24px; overflow-x: auto; }
+        .char-card {
+            background: var(--surface-light); border-radius: 12px; padding: 8px; text-align: center; min-width: 70px; cursor: pointer;
+        }
+        .char-card.selected { border: 2px solid var(--primary-accent); }
+        .char-card img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; }
+        .char-card span { display: block; font-size: 10px; }
+
+        /* Masterpiece Suggestions */
+        .suggestion-card {
+            display: flex; align-items: center; padding: 8px 24px; cursor: pointer;
+        }
+        .suggestion-card img { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; margin-right: 12px; }
+        .suggestion-info h4 { font-size: 14px; margin-bottom: 2px; }
+        .suggestion-info p { font-size: 11px; color: var(--text-secondary); }
+
+        /* Jumping Companion Animation */
+        .companion-container {
+            position: fixed; bottom: 100px; right: 20px; width: 80px; height: 80px;
+            pointer-events: none; z-index: 150; display: none; transition: left 1s ease, bottom 1s ease;
+        }
+        .companion-character {
+            width: 100%; height: 100%; object-fit: contain;
+            animation: jump 2s infinite cubic-bezier(0.28, 0.84, 0.42, 1);
+        }
+        @keyframes jump {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-50px); }
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.8); z-index: 300; display: none; align-items: center; justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--surface-color); border-radius: var(--radius-xl); width: 85%; max-width: 320px;
+            padding: 24px; text-align: center; box-shadow: var(--shadow-md);
+        }
+        .modal-title { font-family: 'VT323', monospace; font-size: 28px; margin-bottom: 12px; }
+        .pin-input {
+            width: 100%; text-align: center; font-size: 32px; letter-spacing: 16px; padding: 12px;
+            border: 2px solid var(--surface-light); border-radius: var(--radius-md);
+            background: var(--bg-color); color: var(--text-primary); margin: 16px 0; outline: none;
+        }
+        .pin-input:focus { border-color: var(--primary-accent); }
+        .modal-actions { display: flex; justify-content: center; gap: 16px; margin-top: 16px; }
+        .btn { padding: 12px 24px; border-radius: 24px; font-weight: 600; border: none; cursor: pointer; }
+        .btn-text { background: var(--surface-light); color: var(--text-primary); }
+        .btn-primary { background: var(--primary-accent); color: white; }
+
+        /* Hidden inputs */
+        #note-image-upload { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="companion-container" id="companion-box">
+        <img id="companion-img" class="companion-character" src="" alt="Companion">
+    </div>
+
+    <div id="app">
+        <div id="home-screen" class="screen active">
+            <header class="app-bar">
+                <button class="icon-btn" onclick="toggleDrawer()"><i class="fas fa-bars"></i></button>
+                <div class="app-bar-title pixel-font">NOTES</div>
+                <button class="icon-btn" onclick="toggleView()"><i class="fas fa-grip-vertical" id="view-icon"></i></button>
+            </header>
+
+            <main class="content-area">
+                <div class="section-title">All Notes</div>
+                <div id="empty-state" class="empty-state">
+                    <i class="fas fa-folder-open" style="font-size: 48px; margin-bottom: 16px; opacity:0.5"></i>
+                    <p>No notes found.</p>
+                </div>
+                <div id="notes-container" class="notes-container grid-view">
+                    </div>
+            </main>
+
+            <button class="fab" onclick="openEditor()">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+
+        <div id="editor-screen" class="screen">
+            <header class="app-bar">
+                <button class="icon-btn" onclick="saveAndCloseEditor()"><i class="fas fa-chevron-left"></i></button>
+                <div style="flex-grow:1"></div>
+                <button class="icon-btn" onclick="toggleNoteLock()" id="btn-lock"><i class="fas fa-unlock"></i></button>
+                <button class="icon-btn" onclick="deleteCurrentNote()"><i class="fas fa-trash"></i></button>
+                <button class="icon-btn" onclick="cycleColor()"><i class="fas fa-palette"></i></button>
+            </header>
+            
+            <div class="editor-container" id="editor-bg-container">
+                <input type="text" id="note-title-input" class="editor-title" placeholder="Title">
+                
+                <div id="note-content-input" class="editor-content" contenteditable="true" placeholder="Start typing..."></div>
+
+                <div class="formatting-bar">
+                    <button class="format-btn" onclick="formatText('bold')"><i class="fas fa-bold"></i></button>
+                    <button class="format-btn" onclick="formatText('italic')"><i class="fas fa-italic"></i></button>
+                    <button class="format-btn" onclick="triggerImageUpload()"><i class="fas fa-paperclip"></i></button>
+                    <button class="format-btn active-action" id="lock-indicator-btn" onclick="toggleNoteLock()"><i class="fas fa-unlock"></i></button>
+                </div>
+                
+                <input type="file" id="note-image-upload" accept="image/*">
+            </div>
+        </div>
+    </div>
+
+    <div class="drawer-overlay" id="drawer-overlay" onclick="toggleDrawer()"></div>
+    <div class="drawer" id="drawer">
+        <div class="drawer-header pixel-font">N-Notes</div>
+        <div class="drawer-content">
+            
+            <div class="drawer-item" onclick="openPinSetup()">
+                <i class="fas fa-lock"></i> <span>Security PIN</span>
+            </div>
+            
+            <div class="drawer-divider"></div>
+            
+            <div class="drawer-section-title">Music Player</div>
+            <div class="music-panel">
+                <label class="custom-file-upload">
+                    <input type="file" id="audio-upload" accept="audio/*">
+                    <i class="fas fa-music"></i> Select Audio File
+                </label>
+                <audio id="audio-player" controls></audio>
+            </div>
+
+            <div class="drawer-divider"></div>
+
+            <div class="drawer-section-title">Jumping Companions</div>
+            <div class="char-options">
+                <div class="char-card" id="char-naruto" onclick="selectCharacter('naruto', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Naruto&backgroundColor=transparent')">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Naruto&backgroundColor=transparent" alt="Naruto File">
+                    <span>Naruto</span>
+                </div>
+                <div class="char-card" id="char-goku" onclick="selectCharacter('goku', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Goku&backgroundColor=transparent')">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Goku&backgroundColor=transparent" alt="Goku File">
+                    <span>Goku</span>
+                </div>
+                <div class="char-card" id="char-luffy" onclick="selectCharacter('luffy', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Luffy&backgroundColor=transparent')">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Luffy&backgroundColor=transparent" alt="Luffy File">
+                    <span>Luffy</span>
+                </div>
+            </div>
+
+            <div class="drawer-divider"></div>
+
+            <div class="drawer-section-title">Masterpieces to Review</div>
+            <div class="suggestion-card" onclick="createSuggestionNote('Spirited Away', 'A majestic adventure in a spirit realm. Studio Ghibli.')">
+                <img src="https://images.unsplash.com/photo-1578339591461-825596e1b764?auto=format&fit=crop&w=100&q=80" alt="Spirited Away Cover File">
+                <div class="suggestion-info">
+                    <h4>Spirited Away</h4><p>Review this classic</p>
+                </div>
+            </div>
+            <div class="suggestion-card" onclick="createSuggestionNote('Akira', 'Cyberpunk masterpiece that revolutionized anime.')">
+                <img src="https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=100&q=80" alt="Akira Cover File">
+                <div class="suggestion-info">
+                    <h4>Akira</h4><p>Review this classic</p>
+                </div>
+            </div>
+            <div class="suggestion-card" onclick="createSuggestionNote('Your Name', 'A beautiful story crossing time and space.')">
+                <img src="https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=100&q=80" alt="Your Name Cover File">
+                <div class="suggestion-info">
+                    <h4>Your Name</h4><p>Review this classic</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="pin-auth-modal">
+        <div class="modal">
+            <div class="modal-title">UNLOCK</div>
+            <p style="color:var(--text-secondary); font-size:14px;">Enter PIN</p>
+            <input type="password" inputmode="numeric" maxlength="4" class="pin-input" id="auth-pin-input">
+            <div class="modal-actions">
+                <button class="btn btn-text" onclick="closeModals()">Back</button>
+                <button class="btn btn-primary" onclick="verifyPin()">Open</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="pin-setup-modal">
+        <div class="modal">
+            <div class="modal-title">SET PIN</div>
+            <p style="color:var(--text-secondary); font-size:14px;" id="pin-setup-desc">4 digits</p>
+            <input type="password" inputmode="numeric" maxlength="4" class="pin-input" id="setup-pin-input">
+            <div class="modal-actions">
+                <button class="btn btn-text" onclick="clearPin()">Clear</button>
+                <button class="btn btn-primary" onclick="savePin()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let notes = [];
+        let appSettings = { viewMode: 'grid', pin: null, companion: null };
+        let currentEditingId = null;
+        let currentEditingColor = 'default';
+        let currentEditingLocked = false;
+        let pendingNoteIdToOpen = null;
+
+        // The colors available in the design (Grey, Red, White)
+        const colors = ['default', 'red', 'white'];
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            applySettings();
+            renderNotes();
+            setupAudioPlayer();
+            setupImageUploader();
+        });
+
+        function loadData() {
+            const savedNotes = localStorage.getItem('retroNotesData');
+            if (savedNotes) try { notes = JSON.parse(savedNotes); } catch(e) {}
+            const savedSettings = localStorage.getItem('retroSettingsData');
+            if (savedSettings) try { appSettings = { ...appSettings, ...JSON.parse(savedSettings) }; } catch(e) {}
+        }
+
+        function saveData() {
+            localStorage.setItem('retroNotesData', JSON.stringify(notes));
+            localStorage.setItem('retroSettingsData', JSON.stringify(appSettings));
+        }
+
+        function applySettings() {
+            const notesContainer = document.getElementById('notes-container');
+            const viewIcon = document.getElementById('view-icon');
+            if (appSettings.viewMode === 'grid') {
+                notesContainer.classList.replace('list-view', 'grid-view');
+                viewIcon.className = 'fas fa-list';
+            } else {
+                notesContainer.classList.replace('grid-view', 'list-view');
+                viewIcon.className = 'fas fa-grip-vertical';
+            }
+
+            // Restore Companion
+            if(appSettings.companion) {
+                const chars = {
+                    'naruto': 'https://api.dicebear.com/7.x/avataaars/svg?seed=Naruto&backgroundColor=transparent',
+                    'goku': 'https://api.dicebear.com/7.x/avataaars/svg?seed=Goku&backgroundColor=transparent',
+                    'luffy': 'https://api.dicebear.com/7.x/avataaars/svg?seed=Luffy&backgroundColor=transparent'
+                };
+                if(chars[appSettings.companion]) selectCharacter(appSettings.companion, chars[appSettings.companion]);
+            }
+        }
+
+        // --- UI Interactions ---
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function toggleDrawer() {
+            const drawer = document.getElementById('drawer');
+            const overlay = document.getElementById('drawer-overlay');
+            drawer.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        function toggleView() {
+            appSettings.viewMode = appSettings.viewMode === 'list' ? 'grid' : 'list';
+            saveData(); applySettings();
+        }
+
+        // --- Note Rendering ---
+        function renderNotes() {
+            const container = document.getElementById('notes-container');
+            const emptyState = document.getElementById('empty-state');
+            container.innerHTML = '';
+
+            if (notes.length === 0) {
+                emptyState.style.display = 'flex';
+            } else {
+                emptyState.style.display = 'none';
+                notes.sort((a, b) => b.updatedAt - a.updatedAt).forEach(note => {
+                    const el = document.createElement('div');
+                    el.className = 'note-card';
+                    
+                    // Apply UI colors
+                    if (note.color === 'red') { el.style.background = 'var(--primary-accent)'; el.style.color = 'white'; }
+                    else if (note.color === 'white') { el.style.background = 'var(--white-accent)'; el.style.color = 'var(--bg-color)'; }
+                    
+                    el.onclick = () => handleNoteClick(note.id);
+
+                    const titleStr = note.title || 'Untitled';
+                    
+                    if (note.isLocked) {
+                        el.innerHTML = `
+                            <div class="note-title pixel-font">${titleStr}</div>
+                            <div class="lock-indicator"><i class="fas fa-lock"></i></div>
+                            <div class="tag-pill">#locked</div>
+                        `;
+                    } else {
+                        let tempDiv = document.createElement("div"); tempDiv.innerHTML = note.content;
+                        let plainText = tempDiv.textContent || tempDiv.innerText || "";
+                        el.innerHTML = `
+                            <div class="note-title pixel-font">${titleStr}</div>
+                            <div class="note-preview">${plainText || '...'}</div>
+                            ${note.color === 'red' ? '<div class="tag-pill">#important</div>' : ''}
+                        `;
+                    }
+                    container.appendChild(el);
+                });
+            }
+        }
+
+        // --- Editor Logic ---
+        function openEditor(noteId = null) {
+            currentEditingId = noteId;
+            const titleInput = document.getElementById('note-title-input');
+            const contentInput = document.getElementById('note-content-input');
+            
+            if (noteId) {
+                const note = notes.find(n => n.id === noteId);
+                titleInput.value = note.title; contentInput.innerHTML = note.content;
+                currentEditingColor = note.color || 'default';
+                currentEditingLocked = note.isLocked;
+            } else {
+                titleInput.value = ''; contentInput.innerHTML = '';
+                currentEditingColor = 'default'; currentEditingLocked = false;
+            }
+
+            updateLockIcon();
+            applyEditorColor();
+            switchScreen('editor-screen');
+        }
+
+        function saveAndCloseEditor() {
+            const title = document.getElementById('note-title-input').value.trim();
+            const content = document.getElementById('note-content-input').innerHTML.trim();
+            
+            if (!title && !content && !currentEditingId) { switchScreen('home-screen'); return; }
+
+            if (currentEditingId) {
+                const noteIndex = notes.findIndex(n => n.id === currentEditingId);
+                if (noteIndex > -1) {
+                    notes[noteIndex].title = title; notes[noteIndex].content = content;
+                    notes[noteIndex].color = currentEditingColor; notes[noteIndex].isLocked = currentEditingLocked;
+                    notes[noteIndex].updatedAt = Date.now();
+                }
+            } else {
+                notes.push({
+                    id: 'note_' + Date.now(), title: title, content: content,
+                    color: currentEditingColor, isLocked: currentEditingLocked,
+                    createdAt: Date.now(), updatedAt: Date.now()
+                });
+            }
+
+            saveData(); renderNotes(); switchScreen('home-screen');
+        }
+
+        function deleteCurrentNote() {
+            if (currentEditingId) {
+                notes = notes.filter(n => n.id !== currentEditingId);
+                saveData(); renderNotes();
+            }
+            switchScreen('home-screen');
+        }
+
+        // --- Formatting & Gallery Upload ---
+        function formatText(command) {
+            document.execCommand(command, false, null);
+            document.getElementById('note-content-input').focus();
+        }
+
+        function triggerImageUpload() {
+            // Clicks the hidden file input
+            document.getElementById('note-image-upload').click();
+        }
+
+        function setupImageUploader() {
+            const uploader = document.getElementById('note-image-upload');
+            uploader.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    // Compress image using Canvas to avoid breaking LocalStorage
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 600; // max safe width for notes
+                        let width = img.width; let height = img.height;
+
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width; width = MAX_WIDTH;
+                        }
+                        canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        
+                        // Get compressed Base64 JPEG
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.6); 
+                        
+                        // Insert into note
+                        document.getElementById('note-content-input').focus();
+                        document.execCommand('insertImage', false, dataUrl);
+                        
+                        // Clear input so same file can be uploaded again if needed
+                        uploader.value = '';
+                    }
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // --- Colors ---
+        function cycleColor() {
+            let idx = colors.indexOf(currentEditingColor);
+            idx = (idx + 1) % colors.length;
+            currentEditingColor = colors[idx];
+            applyEditorColor();
+        }
+
+        function applyEditorColor() {
+            const container = document.getElementById('editor-bg-container');
+            const inputs = container.querySelectorAll('input, div[contenteditable]');
+            
+            if (currentEditingColor === 'red') {
+                container.style.background = 'var(--primary-accent)';
+                inputs.forEach(el => el.style.color = 'white');
+            } else if (currentEditingColor === 'white') {
+                container.style.background = 'var(--white-accent)';
+                inputs.forEach(el => el.style.color = 'var(--bg-color)');
+            } else {
+                container.style.background = 'transparent';
+                inputs.forEach(el => el.style.color = 'var(--text-primary)');
+            }
+        }
+
+        // --- Masterpiece Suggestions ---
+        function createSuggestionNote(title, content) {
+            toggleDrawer(); 
+            openEditor(); 
+            document.getElementById('note-title-input').value = title;
+            document.getElementById('note-content-input').innerHTML = `<b>Review:</b> ${content}<br><br><i>My thoughts:</i><br>`;
+            currentEditingColor = 'red';
+            applyEditorColor();
+        }
+
+        // --- Security / PIN ---
+        function handleNoteClick(id) {
+            const note = notes.find(n => n.id === id);
+            if (note.isLocked) {
+                pendingNoteIdToOpen = id;
+                document.getElementById('auth-pin-input').value = '';
+                document.getElementById('pin-auth-modal').classList.add('active');
+                setTimeout(() => document.getElementById('auth-pin-input').focus(), 100);
+            } else { openEditor(id); }
+        }
+
+        function toggleNoteLock() {
+            if (!appSettings.pin) { alert("Set PIN in Menu first!"); return; }
+            currentEditingLocked = !currentEditingLocked;
+            updateLockIcon();
+        }
+
+        function updateLockIcon() {
+            const btnLockHdr = document.getElementById('btn-lock');
+            const btnLockBtm = document.getElementById('lock-indicator-btn');
+            if (currentEditingLocked) {
+                btnLockHdr.innerHTML = '<i class="fas fa-lock"></i>';
+                btnLockBtm.innerHTML = '<i class="fas fa-lock"></i>';
+                btnLockBtm.classList.add('active-action');
+            } else {
+                btnLockHdr.innerHTML = '<i class="fas fa-unlock"></i>';
+                btnLockBtm.innerHTML = '<i class="fas fa-unlock"></i>';
+                btnLockBtm.classList.remove('active-action');
+            }
+        }
+
+        function openPinSetup() {
+            toggleDrawer();
+            document.getElementById('setup-pin-input').value = '';
+            document.getElementById('pin-setup-modal').classList.add('active');
+        }
+
+        function savePin() {
+            const val = document.getElementById('setup-pin-input').value;
+            if (val.length === 4) {
+                appSettings.pin = val; saveData(); closeModals();
+            }
+        }
+
+        function clearPin() {
+            appSettings.pin = null;
+            notes.forEach(n => n.isLocked = false);
+            saveData(); renderNotes(); closeModals();
+        }
+
+        function verifyPin() {
+            if (document.getElementById('auth-pin-input').value === appSettings.pin) {
+                closeModals();
+                if (pendingNoteIdToOpen) { openEditor(pendingNoteIdToOpen); pendingNoteIdToOpen = null; }
+            } else {
+                document.getElementById('auth-pin-input').value = '';
+            }
+        }
+        function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); }
+
+        // --- Music Player Logic ---
+        function setupAudioPlayer() {
+            const audioUpload = document.getElementById('audio-upload');
+            const audioPlayer = document.getElementById('audio-player');
+            audioUpload.addEventListener('change', function(e) {
+                if (e.target.files[0]) {
+                    audioPlayer.src = URL.createObjectURL(e.target.files[0]);
+                    audioPlayer.play();
+                }
+            });
+        }
+
+        // --- Companion Logic ---
+        let wanderInterval;
+        function selectCharacter(charId, imgUrl) {
+            document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+            document.getElementById(`char-${charId}`).classList.add('selected');
+            appSettings.companion = charId; saveData();
+
+            const companionBox = document.getElementById('companion-box');
+            document.getElementById('companion-img').src = imgUrl;
+            companionBox.style.display = 'block';
+
+            clearInterval(wanderInterval);
+            wanderInterval = setInterval(() => {
+                const rx = Math.max(20, Math.floor(Math.random() * (window.innerWidth - 80)));
+                const ry = Math.max(100, Math.floor(Math.random() * 300));
+                companionBox.style.left = rx + 'px';
+                companionBox.style.bottom = ry + 'px';
+            }, 4000); 
+        }
+    </script>
+</body>
+</html>
